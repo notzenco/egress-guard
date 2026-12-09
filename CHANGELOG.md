@@ -6,6 +6,14 @@ version may break the API, and each break is called out.
 
 ## Unreleased
 
+## 0.1.1 (2026-12-09)
+
+No changes to the library.
+
+### Changed
+
+- The README shows badges for the version, docs, CI, MSRV and licence.
+
 ### Added
 
 - A release workflow: pushing a `v*` tag publishes to crates.io through
