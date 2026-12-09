@@ -8,6 +8,13 @@ version may break the API, and each break is called out.
 
 ### Added
 
+- A release workflow: pushing a `v*` tag publishes to crates.io through
+  trusted publishing and creates the GitHub release.
+
+## 0.1.0 (2026-12-09)
+
+### Added
+
 - `non_public` and `is_public`: address classification with a reason
   (`NonPublic`), covering cloud metadata addresses and IPv6 forms that embed
   IPv4 (IPv4-mapped and -compatible, NAT64, 6to4, Teredo).

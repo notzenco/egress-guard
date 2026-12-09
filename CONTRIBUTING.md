@@ -26,6 +26,17 @@ special-purpose registries, or the
 [special-use domain names](https://www.iana.org/assignments/special-use-domain-names/)
 registry), and add a test with an address inside it and one just outside.
 
+## Releasing (maintainers)
+
+1. In a pull request, set the version in `Cargo.toml`, and rename the
+   changelog's **Unreleased** section to `## 0.x.y (date)` with a fresh
+   **Unreleased** above it.
+2. After it merges, tag `main` and push the tag:
+   `git tag -a v0.x.y -m "egress-guard 0.x.y" && git push origin v0.x.y`.
+3. The `release` workflow tests, publishes to crates.io through trusted
+   publishing (no stored token) and creates the GitHub release from the
+   changelog section.
+
 ## Licence
 
 Contributions are dual-licensed under MIT or Apache-2.0, as the crate is,
