@@ -14,6 +14,10 @@ version may break the API, and each break is called out.
   returns only addresses that passed. A configured proxy fails closed.
 - `Error::Proxy`, for a client configured with a proxy that would bypass the
   policy.
+- `AllowedNetworks` and `Policy::allow_networks`: non-public ranges to reach
+  anyway, such as a LAN service. Metadata and other never-reachable classes
+  stay refused inside them, and special-use names are then judged by the
+  addresses they resolve to.
 
 ## 0.1.1 (2026-12-09)
 

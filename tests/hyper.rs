@@ -164,3 +164,31 @@ async fn a_hyper_client_requests_through_the_connector() {
         .expect_err("unlisted loopback literal");
     assert_eq!(refusal(&error), Some(Error::PlainHttp));
 }
+
+#[tokio::test]
+async fn allowed_networks_reach_a_local_service_by_name_but_not_metadata() {
+    let port = serve().await;
+    let dns = FakeDns(vec![
+        // A self-hosted service on the LAN, as an embedder would be.
+        ("embedder.internal", vec!["127.0.0.1"]),
+        ("imds.internal", vec!["fd00:ec2::254"]),
+        ("metadata.google.internal", vec!["127.0.0.1"]),
+    ]);
+    let policy = Policy::new()
+        .allow_http(true)
+        .any_port()
+        .allow_networks("127.0.0.0/8,fc00::/7".parse().expect("allowed"));
+    let mut connector = GuardedConnector::with_resolver(policy, dns);
+
+    let embedder = format!("http://embedder.internal:{port}/");
+    assert_eq!(connect(&mut connector, &embedder).await, Ok(()));
+    let literal = format!("http://127.0.0.1:{port}/");
+    assert_eq!(connect(&mut connector, &literal).await, Ok(()));
+    for (uri, expected) in [
+        ("http://imds.internal/", Error::Address(NonPublic::Metadata)),
+        ("http://metadata.google.internal/", Error::SpecialName),
+        ("http://10.0.0.1/", Error::Address(NonPublic::Private)),
+    ] {
+        assert_eq!(connect(&mut connector, uri).await, Err(expected), "{uri}");
+    }
+}

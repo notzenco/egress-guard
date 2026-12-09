@@ -7,7 +7,7 @@ use std::net::IpAddr;
 use crate::error::Error;
 use crate::host::{parse_port, Host};
 use crate::ip::non_public;
-use crate::lists::{DeniedAddresses, TestDestinations};
+use crate::lists::{AllowedNetworks, DeniedAddresses, TestDestinations};
 
 /// Longest URL [`Policy::check_url`] accepts, in bytes.
 pub const MAX_URL_LEN: usize = 2048;
@@ -70,6 +70,7 @@ pub struct Policy {
     ports: Ports,
     tests: TestDestinations,
     denied: DeniedAddresses,
+    allowed: AllowedNetworks,
 }
 
 impl Default for Policy {
@@ -87,6 +88,7 @@ impl Policy {
             ports: Ports::Only(DEFAULT_PORTS.to_vec()),
             tests: TestDestinations::none(),
             denied: DeniedAddresses::none(),
+            allowed: AllowedNetworks::none(),
         }
     }
 
@@ -128,6 +130,27 @@ impl Policy {
         self
     }
 
+    /// Sets the non-public ranges to reach anyway ([`AllowedNetworks`]),
+    /// such as a LAN where a self-hosted service runs. With any set,
+    /// special-use names (`localhost`, `*.internal`, single labels) are no
+    /// longer refused up front: they are judged by the addresses they
+    /// resolve to. Cloud metadata names and addresses stay refused.
+    pub fn allow_networks(mut self, allowed: AllowedNetworks) -> Self {
+        self.allowed = allowed;
+        self
+    }
+
+    /// Whether a non-public `ip` of `class` is inside an allowed network and
+    /// may be reached.
+    fn admitted(&self, ip: IpAddr, class: crate::NonPublic) -> bool {
+        !class.never() && self.allowed.contains(ip)
+    }
+
+    /// Whether `host` is refused before any lookup for its name alone.
+    fn refused_name(&self, host: &Host) -> bool {
+        host.is_special_name() && (host.is_metadata_name() || self.allowed.is_empty())
+    }
+
     /// Whether `port` is allowed without a test destination.
     pub fn port_allowed(&self, port: u16) -> bool {
         match &self.ports {
@@ -154,13 +177,15 @@ impl Policy {
         }
         if let Some(ip) = host.ip() {
             if let Some(class) = non_public(ip) {
-                return Err(Error::Address(class));
+                if !self.admitted(ip, class) {
+                    return Err(Error::Address(class));
+                }
             }
             if self.denied.contains(ip) {
                 return Err(Error::Denied);
             }
         }
-        if host.is_special_name() {
+        if self.refused_name(host) {
             return Err(Error::SpecialName);
         }
         if !self.port_allowed(port) {
@@ -209,7 +234,7 @@ impl Policy {
             None => self.tests.contains_host(host),
         };
         if !test {
-            if host.is_special_name() {
+            if self.refused_name(host) {
                 return Err(Error::SpecialName);
             }
             if let Some(p) = port {
@@ -223,7 +248,8 @@ impl Policy {
         }
         for ip in addresses {
             if let Some(class) = non_public(*ip) {
-                if !test || class.never() {
+                let reachable = !class.never() && (test || self.allowed.contains(*ip));
+                if !reachable {
                     return Err(Error::Address(class));
                 }
             }
@@ -547,6 +573,97 @@ mod tests {
         );
         let p = Policy::new().denied_addresses("93.184.216.0/24".parse().expect("denied"));
         assert_eq!(p.check_connect(&name, None, &[public]), Err(Error::Denied));
+    }
+
+    #[test]
+    fn allowed_networks_reopen_private_ranges_but_never_metadata() {
+        let p = Policy::new()
+            .allow_http(true)
+            .any_port()
+            .allow_networks("127.0.0.0/8,10.0.0.0/8,fc00::/7".parse().expect("allowed"));
+        let ip = |s: &str| -> IpAddr { s.parse().expect("ip") };
+
+        // Literals inside an allowed network pass; others are still refused.
+        assert!(p.check_url("http://10.0.0.5:11434/api").is_ok());
+        assert!(p.check_url("http://[fd00::5]/").is_ok());
+        assert_eq!(
+            p.check_url("http://192.168.0.5/").map(|_| ()),
+            Err(Error::Address(NonPublic::Private))
+        );
+        assert_eq!(
+            p.check_url("http://[fd00:ec2::254]/").map(|_| ()),
+            Err(Error::Address(NonPublic::Metadata))
+        );
+
+        // Special-use names are judged by what they resolve to...
+        let localhost = Host::Name("localhost".into());
+        assert!(p.check_url("http://localhost:11434/").is_ok());
+        assert_eq!(
+            p.check_connect(&localhost, Some(11434), &[ip("127.0.0.1")]),
+            Ok(())
+        );
+        let embedder = Host::Name("embedder".into());
+        assert_eq!(
+            p.check_connect(&embedder, Some(80), &[ip("192.168.0.9")]),
+            Err(Error::Address(NonPublic::Private))
+        );
+        // ...except metadata services' names, which stay refused.
+        assert_eq!(
+            p.check_url("http://metadata.google.internal/").map(|_| ()),
+            Err(Error::SpecialName)
+        );
+        assert_eq!(
+            p.check_connect(
+                &Host::Name("metadata.goog".into()),
+                Some(80),
+                &[ip("10.0.0.1")]
+            ),
+            Err(Error::SpecialName)
+        );
+
+        // A name resolving to a metadata address inside an allowed network,
+        // or to link-local, is refused.
+        let internal = Host::Name("svc.internal".into());
+        for (addr, class) in [
+            ("fd00:ec2::254", NonPublic::Metadata),
+            ("fd20:ce::254", NonPublic::Metadata),
+            ("169.254.169.254", NonPublic::Metadata),
+            ("169.254.170.2", NonPublic::LinkLocal),
+        ] {
+            assert_eq!(
+                p.check_connect(&internal, Some(80), &[ip(addr)]),
+                Err(Error::Address(class)),
+                "{addr}"
+            );
+        }
+
+        // Without allowed networks nothing changes.
+        let strict = Policy::new().allow_http(true);
+        assert_eq!(
+            strict.check_url("http://localhost/").map(|_| ()),
+            Err(Error::SpecialName)
+        );
+        assert_eq!(
+            strict.check_url("http://10.0.0.5/").map(|_| ()),
+            Err(Error::Address(NonPublic::Private))
+        );
+    }
+
+    #[test]
+    fn denied_addresses_win_over_allowed_networks() {
+        let p = Policy::new()
+            .allow_http(true)
+            .allow_networks("10.0.0.0/8".parse().expect("allowed"))
+            .denied_addresses("10.0.0.7".parse().expect("denied"));
+        assert_eq!(
+            p.check_url("http://10.0.0.7/").map(|_| ()),
+            Err(Error::Denied)
+        );
+        let name = Host::Name("svc.internal".into());
+        assert_eq!(
+            p.check_connect(&name, Some(80), &["10.0.0.7".parse().expect("ip")]),
+            Err(Error::Denied)
+        );
     }
 
     #[test]

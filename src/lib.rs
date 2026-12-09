@@ -82,5 +82,8 @@ pub mod ureq;
 pub use error::{Error, HostError, ListError};
 pub use host::{parse_authority, Host, MAX_HOST_LEN, MAX_LABEL_LEN};
 pub use ip::{is_public, non_public, NonPublic, METADATA};
-pub use lists::{DeniedAddresses, TestDestinations, MAX_DENIED_ADDRESSES, MAX_TEST_DESTINATIONS};
+pub use lists::{
+    AllowedNetworks, DeniedAddresses, TestDestinations, MAX_ALLOWED_NETWORKS, MAX_DENIED_ADDRESSES,
+    MAX_TEST_DESTINATIONS,
+};
 pub use policy::{CheckedUrl, Policy, Scheme, DEFAULT_PORTS, MAX_URL_LEN};
