@@ -11,3 +11,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Its version tag is the Rust version, and the msrv job pins the
+      # minimum supported one on purpose.
+      - dependency-name: dtolnay/rust-toolchain
