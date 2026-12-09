@@ -1,0 +1,178 @@
+# url<TAB>expected, checked with the strict policy (Policy::new()).
+# expected: `ok<TAB>normalised URL`, or an error kind (Error::kind), with the
+# class for an address refusal (`address:loopback`).
+# Escapes in the url column: \\ backslash, \t tab, \n newline, \r return,
+# \u{...} any character.
+
+# Accepted, normalised
+HTTPS://Hooks.Example.COM/in?token=a%20b	ok	https://hooks.example.com/in?token=a%20b
+https://hooks.example.com	ok	https://hooks.example.com/
+https://hooks.example.com?x=1	ok	https://hooks.example.com/?x=1
+https://hooks.example.com:443/	ok	https://hooks.example.com/
+https://hooks.example.com:8443/	ok	https://hooks.example.com:8443/
+https://bücher.example.com/	ok	https://xn--bcher-kva.example.com/
+https://ＨＯＯＫＳ．example。com/	ok	https://hooks.example.com/
+https://93.184.216.34/	ok	https://93.184.216.34/
+https://[2606:4700::1111]/	ok	https://[2606:4700::1111]/
+
+# Schemes and structure
+http://example.com/	plain-http
+ftp://example.com/	scheme
+file:///etc/passwd	scheme
+gopher://example.com/	scheme
+//example.com/	scheme
+https:/example.com/	scheme
+https:///path	missing-host
+https://user@example.com/	userinfo
+https://user:pass@example.com/	userinfo
+https://example.com@evil.com/	userinfo
+https://example.com/#frag	fragment
+https://example.com\\@evil.com/	backslash
+https:\\\\example.com/	backslash
+https://exa mple.com/	whitespace
+https://example.com/\t	whitespace
+https://example.com/\u{0}	whitespace
+https://example.com/a b	whitespace
+
+# Address literals
+https://127.0.0.1/	address:loopback
+https://[::1]/	address:loopback
+https://[::ffff:127.0.0.1]/	address:translated
+https://[::ffff:7f00:1]/	address:translated
+https://[64:ff9b::7f00:1]/	address:translated
+https://169.254.169.254/latest/meta-data/	address:metadata
+https://[fd00:ec2::254]/	address:metadata
+https://0.0.0.0/	address:unspecified
+https://10.0.0.1/	address:private
+
+# Numeric host spellings that inet_aton and browsers accept
+https://2130706433/	ip-encoding
+https://0x7f000001/	ip-encoding
+https://0x7f.0.0.1/	ip-encoding
+https://0177.0.0.1/	ip-encoding
+https://127.1/	ip-encoding
+https://127.0.1/	ip-encoding
+https://127.000.000.001/	ip-encoding
+https://１２７．０．０．１/	address:loopback
+
+# Host tricks
+https://example.com./	trailing-dot
+https://exa%6dple.com/	percent
+https://[fe80::1%25eth0]/	zone-id
+https://[::1/	ipv6
+https://ex\u{200b}ample.com/	idn
+https://ex\u{202e}ample.com/	idn
+https://xn--zz.com/	idn
+https://a..b/	label
+https://-a.com/	label
+https://ab--c.com/	label
+https://a_b.example.com/	label
+
+# Names that cannot be public
+https://localhost/	special-name
+https://app.localhost/	special-name
+https://intranet/	special-name
+https://metadata.google.internal/	special-name
+https://host.docker.internal/	special-name
+https://printer.local/	special-name
+https://sink.test/	special-name
+https://router.home.arpa/	special-name
+https://example.onion/	special-name
+# GCP's metadata alias, under the public .goog TLD
+https://metadata.goog/	special-name
+https://METADATA.goog/computeMetadata/v1/	special-name
+
+# Ports and targets
+https://example.com:22/	port-not-allowed
+https://example.com:80/	port-not-allowed
+https://example.com:0443/	port
+https://example.com:0/	port
+https://example.com:65536/	port
+https://example.com:/	port
+https://example.com/<script>	target
+https://example.com/%zz	target
+https://example.com/%4	target
+
+# From a survey of SSRF bypasses and CVEs in other ecosystems (node `ip`
+# CVE-2023-42282 and CVE-2024-29415, netmask CVE-2021-28918, Python
+# ipaddress CVE-2021-29921, SafeCurl issue 5, "A New Era of SSRF").
+
+# Metadata and credential endpoints
+https://168.63.129.16/	address:metadata
+https://100.100.100.200/	address:metadata
+https://192.0.0.192/	address:metadata
+https://[fd20:ce::254]/	address:metadata
+# EKS Pod Identity (docs.aws.amazon.com/eks/latest/userguide/pod-id-agent-setup.html)
+https://[fd00:ec2::23]/	address:metadata
+# Akamai/Linode (techdocs.akamai.com/cloud-computing/docs/metadata-service-api)
+https://[fd00:a9fe:a9fe::1]/	address:metadata
+https://[fe80::a9fe:a9fe]/	address:link-local
+https://169.254.170.2/	address:link-local
+https://169.254.170.23/	address:link-local
+https://169.254.0.23/	address:link-local
+https://169.254.42.42/	address:link-local
+https://100.100.100.201/	address:shared
+https://metadata.tencentyun.com/	special-name
+https://metadata.platformequinix.com/	special-name
+https://metadata.packet.net/	special-name
+https://instance-data.ec2.internal/	special-name
+https://kubernetes.default.svc/	special-name
+https://kubernetes.default.svc.cluster.local/	special-name
+
+# Translated forms, denied even when the embedded IPv4 is public
+https://[::ffff:169.254.169.254]/	address:translated
+https://[::ffff:8.8.8.8]/	address:translated
+https://[::8.8.8.8]/	address:translated
+https://[64:ff9b::169.254.169.254]/	address:translated
+https://[64:ff9b::8.8.8.8]/	address:translated
+https://[64:ff9b:1::8.8.8.8]/	address:translated
+https://[2002:a9fe:a9fe::]/	address:translated
+https://[2001::1]/	address:translated
+https://192.88.99.1/	address:translated
+
+# Ambiguous IPv4 spellings are errors, never names
+https://0x7f.0x0.0x0.0x1/	ip-encoding
+https://017700000001/	ip-encoding
+https://012.0.0.1/	ip-encoding
+https://0127.0.0.1/	ip-encoding
+https://127.0.0.01/	ip-encoding
+https://09.0.0.1/	ip-encoding
+https://127.0.0.1.1/	ip-encoding
+https://0/	ip-encoding
+https://127.0.0.1./	trailing-dot
+https://localhost./	trailing-dot
+https://127。0。0。1/	address:loopback
+https://127｡0｡0｡1/	address:loopback
+https://127\u{2024}0\u{2024}0\u{2024}1/	idn
+https://[fe80::1%eth0]/	zone-id
+https://[::1%1]/	zone-id
+https://[::ｆｆｆｆ:127.0.0.1]/	ipv6
+
+# Parser differentials
+https://hooks.example.com#@127.0.0.1	fragment
+https://127.0.0.1#@example.com/	fragment
+https://example.com?@127.0.0.1	ok	https://example.com/?@127.0.0.1
+https://example.com＠127.0.0.1/	ip-encoding
+https://hooks.example.com%00.evil.test/	percent
+https://127.0.0.1%2eexample.com/	percent
+https:////127.0.0.1/	missing-host
+https://example.com:443:80/	port
+https://example.com:080/	port
+gopher://127.0.0.1/	scheme
+
+# Public names that only the connect-time check can refuse
+https://127.0.0.1.nip.io/	ok	https://127.0.0.1.nip.io/
+https://kubernetes.default/	ok	https://kubernetes.default/
+
+# Must allow: just outside each range
+https://8.8.8.8/	ok	https://8.8.8.8/
+https://1.0.0.0/	ok	https://1.0.0.0/
+https://100.63.255.255/	ok	https://100.63.255.255/
+https://172.32.0.0/	ok	https://172.32.0.0/
+https://192.0.1.1/	ok	https://192.0.1.1/
+https://223.255.255.255/	ok	https://223.255.255.255/
+https://168.63.129.17/	ok	https://168.63.129.17/
+https://[2001:4860:4860::8888]/	ok	https://[2001:4860:4860::8888]/
+https://[2001:200::1]/	ok	https://[2001:200::1]/
+https://[3fff:1000::1]/	ok	https://[3fff:1000::1]/
+https://[2606:4700:64::a9fe:a9fe]/	ok	https://[2606:4700:64::a9fe:a9fe]/

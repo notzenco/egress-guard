@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes are listed here. The project follows
+[Semantic Versioning](https://semver.org/); while the version is 0.x, a minor
+version may break the API, and each break is called out.
+
+## Unreleased
+
+### Added
+
+- `non_public` and `is_public`: address classification with a reason
+  (`NonPublic`), covering cloud metadata addresses and IPv6 forms that embed
+  IPv4 (IPv4-mapped and -compatible, NAT64, 6to4, Teredo).
+- `Host`: one canonical ASCII form for a destination host, with
+  `Host::normalise` (a documented UTS 46 subset and RFC 3492 Punycode) and
+  `Host::parse_canonical`.
+- `Policy`: strict by default (`https`, ports 443 and 8443), with
+  `check_url`, `check_destination` and `check_connect`.
+- `TestDestinations` and `DeniedAddresses`.
+- `reqwest` feature: `Guarded` (with `with_resolver` for Hickory or any
+  reqwest resolver), `GuardedResolver`, `redirect_policy` and `refusal`.
+- `conformance/`: tab-separated test vectors any implementation can run,
+  covering range boundaries, metadata endpoints, ambiguous IPv4 spellings,
+  parser differentials and the test-destination exception.

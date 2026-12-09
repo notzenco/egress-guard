@@ -1,0 +1,39 @@
+# entry<TAB>expected: `accept` or `refuse`, for TestDestinations::parse.
+# The exception may open private addresses and names for a test stack, but
+# never metadata, link-local, unspecified, multicast, broadcast or
+# translated addresses, never a metadata service's name, and never a public
+# destination.
+
+10.0.0.5:443	accept
+127.0.0.1:8080	accept
+[fd00::5]:443	accept
+sink.test:80	accept
+webhook-sink:8443	accept
+100.64.0.1:80	accept
+
+93.184.216.34:443	refuse
+hooks.example.com:443	refuse
+169.254.169.254:80	refuse
+168.63.129.16:80	refuse
+100.100.100.200:80	refuse
+192.0.0.192:80	refuse
+[fd00:ec2::254]:80	refuse
+[fd00:ec2::23]:80	refuse
+[fd20:ce::254]:80	refuse
+[fd00:a9fe:a9fe::1]:80	refuse
+169.254.170.2:80	refuse
+[fe80::1]:80	refuse
+0.0.0.0:80	refuse
+0.1.2.3:80	refuse
+224.0.0.1:80	refuse
+255.255.255.255:80	refuse
+[::ffff:10.0.0.5]:80	refuse
+[::7f00:1]:80	refuse
+[64:ff9b::a9fe:a9fe]:80	refuse
+[2002:a9fe:a9fe::]:80	refuse
+metadata.google.internal:80	refuse
+metadata.goog:80	refuse
+metadata.tencentyun.com:80	refuse
+SINK.test:80	refuse
+sink.test	refuse
+sink.test:080	refuse
