@@ -19,6 +19,9 @@ version may break the API, and each break is called out.
 - `TestDestinations` and `DeniedAddresses`.
 - `reqwest` feature: `Guarded` (with `with_resolver` for Hickory or any
   reqwest resolver), `GuardedResolver`, `redirect_policy` and `refusal`.
+- `hyper` feature: `GuardedConnector`, a hyper-util connector that checks
+  every URI and resolved address (with the real port) and dials only checked
+  addresses, with any hyper-util resolver.
 - `conformance/`: tab-separated test vectors any implementation can run,
   covering range boundaries, metadata endpoints, ambiguous IPv4 spellings,
   parser differentials and the test-destination exception.

@@ -25,12 +25,12 @@ implementation can share.
 - [x] Configurable policy, test destinations, denied addresses.
 - [x] reqwest client: checked URL, resolver, redirects, no proxy, no
       Referer.
+- [x] hyper-util connector that resolves, checks and dials the checked
+      address, so even IP-literal URLs cannot bypass it.
 - [x] Conformance vectors as plain TSV.
 
 ## 0.2: more transports
 
-- [ ] `hyper-util` connector that resolves, checks and dials the checked
-      address, so even IP-literal URLs cannot bypass it.
 - [ ] `ureq` resolver, for synchronous clients.
 - [ ] A plain `tokio::net::TcpStream` dialer for non-HTTP protocols (SMTP,
       WebSockets, gRPC).

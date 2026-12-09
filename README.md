@@ -16,6 +16,8 @@ your cloud credentials and `https://internal.example.com` (resolving to
   DNS rebinding has nothing to answer.
 - **Refuses the spellings URL parsers disagree about** instead of guessing
   which one your HTTP client will pick.
+- **A hyper-util connector** (`features = ["hyper"]`) that dials only
+  addresses it checked, for every connection.
 - **A drop-in reqwest client** (`features = ["reqwest"]`) that checks the
   first URL, every redirect and every resolved address, with proxies and
   the `Referer` header off so neither leaks around the policy.
@@ -45,6 +47,25 @@ policy's reason when a redirect or a resolved address was refused.
 
 Using Hickory or another resolver? `Guarded::with_resolver(builder, policy,
 resolver)` enforces the policy on its answers instead of the system's.
+
+## With hyper
+
+`features = ["hyper"]` gives a hyper-util connector. It checks every URI it is
+asked to connect to (IP literals and redirects you follow included),
+resolves names itself, checks every address with the real port, and dials
+only a checked address. Wrap it in a TLS connector as usual: certificates
+are still verified against the hostname.
+
+```rust
+use egress_guard::{hyper::GuardedConnector, Policy};
+use hyper_util::{client::legacy::Client, rt::TokioExecutor};
+
+let connector = GuardedConnector::new(Policy::new());
+let client = Client::builder(TokioExecutor::new()).build::<_, Body>(connector);
+```
+
+`GuardedConnector::with_resolver(policy, resolver)` takes any hyper-util
+resolver (`Service<Name>`), such as Hickory's.
 
 ## Without reqwest
 
@@ -121,7 +142,7 @@ Read these before you rely on the crate:
   international names are refused.
 - **The reqwest integration cannot see the port in the resolver.** Test
   destinations match their host with any port there; the port is checked on
-  the URL and on each redirect.
+  the URL and on each redirect. The hyper connector has no such gap.
 - **reqwest's `resolve` and `resolve_to_addrs` overrides bypass the
   resolver.** Do not use them on a builder you pass to
   `Guarded::from_builder`.
@@ -140,13 +161,14 @@ most useful contribution there is.
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md): hyper-util, ureq and serde integrations, fuzzing,
-and an opt-in NAT64 mode are next.
+See [ROADMAP.md](ROADMAP.md): ureq and serde integrations, a plain TCP dialer,
+fuzzing and an opt-in NAT64 mode are next.
 
 ## Minimum supported Rust version
 
-The core crate supports Rust 1.70. The `reqwest` feature needs what reqwest
-needs (1.85 for reqwest 0.13). Raising either is a minor version change.
+The core crate supports Rust 1.70. The `reqwest` and `hyper` features need
+what reqwest and hyper-util need (1.85 for reqwest 0.13). Raising either is
+a minor version change.
 
 ## Contributing and security
 
