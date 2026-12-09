@@ -27,11 +27,11 @@ implementation can share.
       Referer.
 - [x] hyper-util connector that resolves, checks and dials the checked
       address, so even IP-literal URLs cannot bypass it.
+- [x] ureq resolver, for synchronous clients.
 - [x] Conformance vectors as plain TSV.
 
 ## 0.2: more transports
 
-- [ ] `ureq` resolver, for synchronous clients.
 - [ ] A plain `tokio::net::TcpStream` dialer for non-HTTP protocols (SMTP,
       WebSockets, gRPC).
 - [ ] Optional `serde` support for `Policy`, `TestDestinations` and
