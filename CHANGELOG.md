@@ -19,6 +19,10 @@ version may break the API, and each break is called out.
   stay refused inside them, and special-use names are then judged by the
   addresses they resolve to.
 
+### Changed
+
+- The `reqwest` feature accepts reqwest 0.12 (from 0.12.28) as well as 0.13.
+
 ## 0.1.1 (2026-12-09)
 
 No changes to the library.
