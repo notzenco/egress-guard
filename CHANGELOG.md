@@ -6,6 +6,8 @@ version may break the API, and each break is called out.
 
 ## Unreleased
 
+## 0.2.0 (2026-12-09)
+
 ### Added
 
 - `ureq` feature: `GuardedResolver`, `agent` and `agent_with_config`. ureq
