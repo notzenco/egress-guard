@@ -169,7 +169,8 @@ impl Guarded {
         resolver: GuardedResolver,
     ) -> Result<Self, rq::Error> {
         let client = builder
-            .dns_resolver(resolver)
+            // An Arc is what both reqwest 0.12 and 0.13 accept here.
+            .dns_resolver(Arc::new(resolver))
             .redirect(redirect_policy(Arc::clone(&policy), MAX_REDIRECTS))
             // reqwest's default Referer on a redirect carries the previous
             // URL, which for a webhook often holds a token.
