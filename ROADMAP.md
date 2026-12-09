@@ -28,6 +28,7 @@ implementation can share.
 - [x] hyper-util connector that resolves, checks and dials the checked
       address, so even IP-literal URLs cannot bypass it.
 - [x] ureq resolver, for synchronous clients.
+- [x] Allowed networks: private ranges an operator opens, never metadata.
 - [x] Conformance vectors as plain TSV.
 
 ## 0.2: more transports
@@ -50,8 +51,6 @@ implementation can share.
 
 - An opt-in mode that unwraps `64:ff9b::/96` and checks the embedded IPv4,
   for IPv6-only networks with DNS64 (`64:ff9b:1::/48` stays refused).
-- A policy preset that allows private addresses but never metadata, for
-  operator-configured internal endpoints.
 - A `tower` layer and an `axum` extractor, if users ask for them. Neither
   can stand in for the connect-time check.
 - Full UTS 46 through an optional `idna` feature.

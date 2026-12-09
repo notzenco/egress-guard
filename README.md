@@ -142,6 +142,7 @@ let policy = Policy::new()
     .allow_http(true)                 // also allows port 80
     .ports([80, 443, 8443])           // or .any_port()
     .test_destinations("webhook-sink.test:8080,10.0.0.5:9000".parse()?)
+    .allow_networks("192.168.10.0/24,fd00:10::/64".parse()?)
     .denied_addresses("203.0.113.7,2001:db8:1::/48".parse()?);
 ```
 
@@ -150,6 +151,13 @@ let policy = Policy::new()
   literal, a single label or a special-use name), so the list cannot open a
   public destination by mistake. Metadata, link-local and translated
   addresses stay refused even for them.
+- **Allowed networks** open non-public ranges, such as a LAN where a
+  self-hosted embedder or model server runs. Any address inside them is
+  reachable on any port the policy allows, except cloud metadata,
+  link-local and the other never-reachable classes, which stay refused
+  even inside a listed range. With allowed networks set, names like
+  `localhost` or `ollama.internal` are judged by what they resolve to
+  instead of being refused up front; metadata names are still refused.
 - **Denied addresses** are public addresses to refuse anyway, typically your
   own servers': a user's name pointing at your server would otherwise reach
   what it serves publicly, from its own address.
