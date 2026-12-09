@@ -74,6 +74,9 @@ fd20:ce::254	metadata
 ::1	loopback
 ::2	translated
 ::ffff:0:0	translated
+# IPv4-mapped 0.0.0.0 reaches the local host on Linux and macOS
+::ffff:0.0.0.0	translated
+::ffff:0.1.2.3	translated
 ::ffff:ffff:ffff	translated
 ::1:0:0:0	reserved
 # SIIT IPv4-translated addresses (RFC 2765), ::ffff:0:0:0/96
