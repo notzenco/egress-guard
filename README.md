@@ -23,7 +23,8 @@ your cloud credentials and `https://internal.example.com` (resolving to
 - **Refuses the spellings URL parsers disagree about** instead of guessing
   which one your HTTP client will pick.
 - **A hyper-util connector** (`features = ["hyper"]`) that dials only
-  addresses it checked, for every connection.
+  addresses it checked, for every connection, and **a ureq resolver**
+  (`features = ["ureq"]`) for synchronous clients.
 - **A drop-in reqwest client** (`features = ["reqwest"]`) that checks the
   first URL, every redirect and every resolved address, with proxies and
   the `Referer` header off so neither leaks around the policy.
@@ -72,6 +73,25 @@ let client = Client::builder(TokioExecutor::new()).build::<_, Body>(connector);
 
 `GuardedConnector::with_resolver(policy, resolver)` takes any hyper-util
 resolver (`Service<Name>`), such as Hickory's.
+
+## With ureq
+
+`features = ["ureq"]` gives a ureq resolver. ureq passes it the whole URI for
+every connection, redirects and IP literals included, so it checks the
+scheme, host and port, resolves, checks every address with the real port,
+and returns only addresses that passed.
+
+```rust
+use egress_guard::{ureq::agent, Policy};
+
+let agent = agent(Policy::new()); // proxies off
+let body = agent.get("https://hooks.example.com/status").call()?.body_mut().read_to_string()?;
+```
+
+ureq reads proxy settings from the environment by default, and a proxy
+resolves names out of the policy's reach. `agent` turns proxies off; with your
+own config (`agent_with_config`), a configured proxy makes requests fail
+instead of bypassing the policy.
 
 ## Without reqwest
 
@@ -167,13 +187,13 @@ most useful contribution there is.
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md): ureq and serde integrations, a plain TCP dialer,
-fuzzing and an opt-in NAT64 mode are next.
+See [ROADMAP.md](ROADMAP.md): serde support, a plain TCP dialer, fuzzing and an
+opt-in NAT64 mode are next.
 
 ## Minimum supported Rust version
 
-The core crate supports Rust 1.70. The `reqwest` and `hyper` features need
-what reqwest and hyper-util need (1.85 for reqwest 0.13). Raising either is
+The core crate supports Rust 1.70. The `reqwest`, `hyper` and `ureq` features
+need what those crates need (1.85 for reqwest 0.13). Raising any of them is
 a minor version change.
 
 ## Contributing and security

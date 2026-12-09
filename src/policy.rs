@@ -169,6 +169,28 @@ impl Policy {
         Ok(())
     }
 
+    /// The checks of [`Policy::check_destination`] on the parts of a URI an
+    /// HTTP client parsed: scheme, host (any case; IPv6 bracketed) and
+    /// optional port. Returns the canonical host and the port.
+    #[cfg_attr(not(any(feature = "hyper", feature = "ureq")), allow(dead_code))]
+    pub(crate) fn check_uri_parts(
+        &self,
+        scheme: Option<&str>,
+        host: Option<&str>,
+        port: Option<u16>,
+    ) -> Result<(Host, u16), Error> {
+        let scheme = match scheme {
+            Some("https") => Scheme::Https,
+            Some("http") => Scheme::Http,
+            _ => return Err(Error::Scheme),
+        };
+        // Clients keep the host's case; DNS names are case-insensitive.
+        let host = Host::parse_canonical(&host.ok_or(Error::MissingHost)?.to_ascii_lowercase())?;
+        let port = port.unwrap_or_else(|| scheme.default_port());
+        self.check_destination(scheme, &host, port)?;
+        Ok((host, port))
+    }
+
     /// Checks the addresses `host` resolved to, at connect time. Every
     /// address must pass, so a name answering one public and one private
     /// address is refused whichever would be used.

@@ -45,24 +45,14 @@ use hyper_util::rt::TokioIo;
 use tokio::net::TcpStream;
 use tower_service::Service;
 
-use crate::{Error, Host, Policy, Scheme};
+use crate::{Error, Host, Policy};
 
 type BoxError = Box<dyn std::error::Error + Send + Sync>;
 
 /// Checks a URI hyper is about to connect to, before any lookup: its scheme,
 /// host and port. Returns the canonical host and the port.
 pub fn check_uri(policy: &Policy, uri: &Uri) -> Result<(Host, u16), Error> {
-    let scheme = match uri.scheme_str() {
-        Some("https") => Scheme::Https,
-        Some("http") => Scheme::Http,
-        _ => return Err(Error::Scheme),
-    };
-    // http::Uri keeps the host's case; DNS names are case-insensitive.
-    let host = uri.host().ok_or(Error::MissingHost)?.to_ascii_lowercase();
-    let host = Host::parse_canonical(&host)?;
-    let port = uri.port_u16().unwrap_or_else(|| scheme.default_port());
-    policy.check_destination(scheme, &host, port)?;
-    Ok((host, port))
+    policy.check_uri_parts(uri.scheme_str(), uri.host(), uri.port_u16())
 }
 
 /// A hyper-util connector that enforces a [`Policy`]. See the module

@@ -6,6 +6,15 @@ version may break the API, and each break is called out.
 
 ## Unreleased
 
+### Added
+
+- `ureq` feature: `GuardedResolver`, `agent` and `agent_with_config`. ureq
+  passes the resolver every URI, redirects and IP literals included, so it
+  checks the destination, every resolved address (with the real port), and
+  returns only addresses that passed. A configured proxy fails closed.
+- `Error::Proxy`, for a client configured with a proxy that would bypass the
+  policy.
+
 ## 0.1.1 (2026-12-09)
 
 No changes to the library.

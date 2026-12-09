@@ -19,6 +19,8 @@ reqwest = ["dep:reqwest", "dep:tokio"]
 ## A hyper-util connector that checks every URI and resolved address, and
 ## dials only checked addresses.
 hyper = ["dep:hyper-util", "dep:http", "dep:tower-service", "dep:tokio"]
+## A ureq resolver that checks every URI and resolved address.
+ureq = ["dep:ureq"]
 
 [dependencies]
 reqwest = { version = "0.13", default-features = false, optional = true }
@@ -26,6 +28,7 @@ tokio = { version = "1", default-features = false, features = ["net", "rt"], opt
 hyper-util = { version = "0.1.10", default-features = false, features = ["client-legacy", "tokio"], optional = true }
 http = { version = "1", optional = true }
 tower-service = { version = "0.3", optional = true }
+ureq = { version = "3.6", default-features = false, optional = true }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }

@@ -37,7 +37,8 @@
 //! connect time (DNS rebinding). With the `reqwest` feature,
 //! [`reqwest::Guarded`] does both, including on every redirect; with the
 //! `hyper` feature, [`hyper::GuardedConnector`] does both for every
-//! connection a hyper-util client opens.
+//! connection a hyper-util client opens; with the `ureq` feature,
+//! [`ureq::agent`] does both for a ureq agent.
 //!
 //! # What is refused
 //!
@@ -73,6 +74,10 @@ pub mod reqwest;
 #[cfg(feature = "hyper")]
 #[cfg_attr(docsrs, doc(cfg(feature = "hyper")))]
 pub mod hyper;
+
+#[cfg(feature = "ureq")]
+#[cfg_attr(docsrs, doc(cfg(feature = "ureq")))]
+pub mod ureq;
 
 pub use error::{Error, HostError, ListError};
 pub use host::{parse_authority, Host, MAX_HOST_LEN, MAX_LABEL_LEN};
