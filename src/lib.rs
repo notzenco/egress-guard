@@ -35,7 +35,9 @@
 //!
 //! The first check alone is not protection: DNS can answer differently at
 //! connect time (DNS rebinding). With the `reqwest` feature,
-//! [`reqwest::Guarded`] does both, including on every redirect.
+//! [`reqwest::Guarded`] does both, including on every redirect; with the
+//! `hyper` feature, [`hyper::GuardedConnector`] does both for every
+//! connection a hyper-util client opens.
 //!
 //! # What is refused
 //!
@@ -67,6 +69,10 @@ pub mod punycode;
 #[cfg(feature = "reqwest")]
 #[cfg_attr(docsrs, doc(cfg(feature = "reqwest")))]
 pub mod reqwest;
+
+#[cfg(feature = "hyper")]
+#[cfg_attr(docsrs, doc(cfg(feature = "hyper")))]
+pub mod hyper;
 
 pub use error::{Error, HostError, ListError};
 pub use host::{parse_authority, Host, MAX_HOST_LEN, MAX_LABEL_LEN};

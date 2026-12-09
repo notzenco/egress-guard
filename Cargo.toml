@@ -7,7 +7,7 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/notzenco/egress-guard"
 documentation = "https://docs.rs/egress-guard"
 description = "SSRF protection: decide whether an outbound request may reach a destination, and enforce it at connect time"
-keywords = ["ssrf", "security", "webhook", "egress", "reqwest"]
+keywords = ["ssrf", "security", "webhook", "reqwest", "hyper"]
 categories = ["network-programming", "web-programming::http-client"]
 readme = "README.md"
 exclude = ["/research", "/.github"]
@@ -16,13 +16,22 @@ exclude = ["/research", "/.github"]
 default = []
 ## A reqwest client that checks every URL, redirect and resolved address.
 reqwest = ["dep:reqwest", "dep:tokio"]
+## A hyper-util connector that checks every URI and resolved address, and
+## dials only checked addresses.
+hyper = ["dep:hyper-util", "dep:http", "dep:tower-service", "dep:tokio"]
 
 [dependencies]
 reqwest = { version = "0.13", default-features = false, optional = true }
 tokio = { version = "1", default-features = false, features = ["net", "rt"], optional = true }
+hyper-util = { version = "0.1.10", default-features = false, features = ["client-legacy", "tokio"], optional = true }
+http = { version = "1", optional = true }
+tower-service = { version = "0.3", optional = true }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }
+hyper-util = { version = "0.1.10", features = ["client-legacy", "http1", "tokio"] }
+http-body-util = "0.1"
+bytes = "1"
 
 [package.metadata.docs.rs]
 all-features = true

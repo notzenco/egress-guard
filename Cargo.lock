@@ -53,8 +53,13 @@ dependencies = [
 name = "egress-guard"
 version = "0.1.0"
 dependencies = [
+ "bytes",
+ "http",
+ "http-body-util",
+ "hyper-util",
  "reqwest",
  "tokio",
+ "tower-service",
 ]
 
 [[package]]
