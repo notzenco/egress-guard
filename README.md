@@ -1,5 +1,11 @@
 # egress-guard
 
+[![crates.io](https://img.shields.io/crates/v/egress-guard.svg)](https://crates.io/crates/egress-guard)
+[![docs.rs](https://img.shields.io/docsrs/egress-guard)](https://docs.rs/egress-guard)
+[![CI](https://github.com/notzenco/egress-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/notzenco/egress-guard/actions/workflows/ci.yml)
+[![MSRV 1.70](https://img.shields.io/badge/MSRV-1.70-blue.svg)](#minimum-supported-rust-version)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#licence)
+
 Server-side request forgery (SSRF) protection for Rust: decide whether a
 request made on someone else's behalf may reach the destination they named,
 and enforce it where the connection is made.
