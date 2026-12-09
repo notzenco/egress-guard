@@ -89,6 +89,9 @@ pub enum Error {
     Target,
     /// Plain `http` when the policy allows only `https`.
     PlainHttp,
+    /// The client is configured with a proxy, which would resolve and reach
+    /// the destination outside the policy.
+    Proxy,
 }
 
 impl Error {
@@ -112,6 +115,7 @@ impl Error {
             Error::PortNotAllowed => "port-not-allowed",
             Error::Target => "target",
             Error::PlainHttp => "plain-http",
+            Error::Proxy => "proxy",
         }
     }
 }
@@ -144,6 +148,7 @@ impl fmt::Display for Error {
             Error::PortNotAllowed => f.write_str("the port is not allowed"),
             Error::Target => f.write_str("the URL's path or query holds a refused character"),
             Error::PlainHttp => f.write_str("the URL must use https"),
+            Error::Proxy => f.write_str("a proxy is configured, which would bypass the policy"),
         }
     }
 }
