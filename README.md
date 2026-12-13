@@ -162,6 +162,23 @@ let policy = Policy::new()
   own servers': a user's name pointing at your server would otherwise reach
   what it serves publicly, from its own address.
 
+### Loading a policy with serde
+
+Enable `features = ["serde"]` to deserialize a policy from self-describing formats
+such as JSON or TOML. Unknown and duplicate fields are refused. A policy with
+`any_port: true` cannot also specify `ports`. Both operator lists use the same validation as
+their `FromStr` implementations. A list may be a comma-separated string or an
+array of strings.
+
+```json
+{
+  "allow_http": false,
+  "ports": [443, 8443],
+  "test_destinations": ["sink.test:8080", "10.0.0.5:9000"],
+  "denied_addresses": "93.184.216.34,2606:4700::/32"
+}
+```
+
 ## Limitations
 
 Read these before you rely on the crate:
