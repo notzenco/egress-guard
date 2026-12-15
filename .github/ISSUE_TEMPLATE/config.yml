@@ -1,8 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Report a bypass privately
-    url: https://github.com/notzenco/egress-guard/security/advisories/new
-    about: An input the policy accepts that reaches a non-public destination, or that the client reads differently. Please don't open a public issue for these.
   - name: API documentation
     url: https://docs.rs/egress-guard
     about: How to configure a policy and use the integrations.
