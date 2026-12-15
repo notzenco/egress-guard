@@ -6,6 +6,8 @@ version may break the API, and each break is called out.
 
 ## Unreleased
 
+## 0.2.2 (2026-12-16)
+
 ### Added
 
 - An optional `serde` feature for deserializing `Policy`, `TestDestinations`,
