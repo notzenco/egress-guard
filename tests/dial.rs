@@ -176,7 +176,7 @@ async fn lookup_errors_do_not_repeat_the_name() {
 }
 
 #[tokio::test]
-async fn connection_errors_do_not_repeat_the_destination() {
+async fn connection_errors_keep_the_reason_but_not_the_destination() {
     // A closed port refuses at once. On macOS a port held by a bound socket
     // that is not listening takes about eight seconds to fail.
     let port = listen().1.port();
@@ -184,6 +184,10 @@ async fn connection_errors_do_not_repeat_the_destination() {
         Policy::new().test_destinations(format!("sink.test:{port}").parse().expect("tests"));
     let dialer = Dialer::with_resolver(policy, FakeDns);
     let error = dialer.connect("sink.test", port).await.unwrap_err();
+    assert_eq!(error, Error::Connect(io::ErrorKind::ConnectionRefused));
     assert_eq!(error.kind(), "connect");
-    assert_eq!(error.to_string(), "the TCP connection failed");
+    assert_eq!(
+        error.to_string(),
+        "the TCP connection failed: connection refused"
+    );
 }

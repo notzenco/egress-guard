@@ -77,7 +77,8 @@ impl<R: Resolver> Dialer<R> {
     /// addresses in order until one connects.
     ///
     /// An IPv6 literal may be bracketed (`[2001:db8::1]`) or not
-    /// (`2001:db8::1`).
+    /// (`2001:db8::1`). If no address connects, the error is
+    /// [`Error::Connect`] with the kind of the last failure.
     pub async fn connect(&self, host: &str, port: u16) -> Result<TcpStream, Error> {
         let host = destination_host(host)?;
         self.policy.check_host_port(&host, port)?;
@@ -91,12 +92,15 @@ impl<R: Resolver> Dialer<R> {
             Host::V6(ip) => vec![IpAddr::V6(*ip)],
         };
         self.policy.check_connect(&host, Some(port), &addresses)?;
+        // check_connect refuses an empty answer, so an attempt replaces this.
+        let mut last = io::ErrorKind::Other;
         for ip in addresses {
-            if let Ok(stream) = TcpStream::connect(SocketAddr::new(ip, port)).await {
-                return Ok(stream);
+            match TcpStream::connect(SocketAddr::new(ip, port)).await {
+                Ok(stream) => return Ok(stream),
+                Err(error) => last = error.kind(),
             }
         }
-        Err(Error::Connect)
+        Err(Error::Connect(last))
     }
 }
 

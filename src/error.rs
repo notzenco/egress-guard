@@ -94,8 +94,10 @@ pub enum Error {
     Proxy,
     /// The resolver failed to look up the name.
     Resolve,
-    /// Every checked address failed to connect.
-    Connect,
+    /// Every checked address failed to connect. Holds the kind of the last
+    /// failure, such as [`ConnectionRefused`](std::io::ErrorKind::ConnectionRefused),
+    /// which never names the destination.
+    Connect(std::io::ErrorKind),
 }
 
 impl Error {
@@ -121,7 +123,7 @@ impl Error {
             Error::PlainHttp => "plain-http",
             Error::Proxy => "proxy",
             Error::Resolve => "resolve",
-            Error::Connect => "connect",
+            Error::Connect(_) => "connect",
         }
     }
 }
@@ -156,7 +158,7 @@ impl fmt::Display for Error {
             Error::PlainHttp => f.write_str("the URL must use https"),
             Error::Proxy => f.write_str("a proxy is configured, which would bypass the policy"),
             Error::Resolve => f.write_str("the name lookup failed"),
-            Error::Connect => f.write_str("the TCP connection failed"),
+            Error::Connect(kind) => write!(f, "the TCP connection failed: {kind}"),
         }
     }
 }
