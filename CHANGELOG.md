@@ -6,6 +6,8 @@ version may break the API, and each break is called out.
 
 ## Unreleased
 
+## 0.2.1 (2026-12-16)
+
 ### Added
 
 - A `check` example: `cargo run --example check -- <url>...` runs the URL
