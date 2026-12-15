@@ -2,8 +2,8 @@
 //! made on someone else's behalf may reach the destination they named, and
 //! enforce it where the connection is made.
 //!
-//! Webhooks, link previews, image proxies, feed readers, OAuth discovery
-//! and AI agents with a fetch tool all send requests to URLs a user chose.
+//! AI agents with a fetch tool, webhooks, link previews, image proxies, feed
+//! readers and OAuth discovery all send requests to URLs someone else chose.
 //! Without a policy, `https://169.254.169.254/latest/meta-data/` or a name
 //! that resolves to `10.0.0.5` reaches your cloud credentials or your
 //! internal network.

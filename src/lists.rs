@@ -43,7 +43,10 @@ impl<'de> Visitor<'de> for StringOrListVisitor {
         A: SeqAccess<'de>,
     {
         let mut values = Vec::<String>::new();
-        while let Some(value) = sequence.next_element()? {
+        while let Some(value) = sequence.next_element::<String>()? {
+            if value.contains(',') {
+                return Err(A::Error::custom("expected one entry per array element"));
+            }
             values.push(value);
         }
         Ok(values.join(","))
@@ -51,13 +54,16 @@ impl<'de> Visitor<'de> for StringOrListVisitor {
 }
 
 #[cfg(feature = "serde")]
-fn list_text<'de, D>(deserializer: D) -> Result<String, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    deserializer
-        .deserialize_any(StringOrListVisitor)
-        .map_err(|_| D::Error::custom("expected a string or an array of strings"))
+pub(crate) struct ListText(pub(crate) String);
+
+#[cfg(feature = "serde")]
+impl<'de> Deserialize<'de> for ListText {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer
+            .deserialize_any(StringOrListVisitor)
+            .map(Self)
+            .map_err(|_| D::Error::custom("expected a string or an array of single entries"))
+    }
 }
 
 /// Most test destinations.
@@ -166,7 +172,7 @@ impl<'de> Deserialize<'de> for TestDestinations {
     where
         D: Deserializer<'de>,
     {
-        Self::parse(&list_text(deserializer)?).map_err(D::Error::custom)
+        Self::parse(&ListText::deserialize(deserializer)?.0).map_err(D::Error::custom)
     }
 }
 
@@ -234,7 +240,7 @@ impl<'de> Deserialize<'de> for DeniedAddresses {
     where
         D: Deserializer<'de>,
     {
-        Self::parse(&list_text(deserializer)?).map_err(D::Error::custom)
+        Self::parse(&ListText::deserialize(deserializer)?.0).map_err(D::Error::custom)
     }
 }
 
@@ -301,6 +307,16 @@ impl FromStr for AllowedNetworks {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Self::parse(s)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> Deserialize<'de> for AllowedNetworks {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        Self::parse(&ListText::deserialize(deserializer)?.0).map_err(D::Error::custom)
     }
 }
 

@@ -1,0 +1,32 @@
+name: Bug report
+description: Something works differently from the documentation, or fails to build.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Found a way around the policy?** If an input reaches a non-public address, or the HTTP client reads it differently from the policy, please [report it privately](https://github.com/notzenco/egress-guard/security/advisories/new) instead.
+  - type: input
+    id: version
+    attributes:
+      label: egress-guard version
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: features
+    attributes:
+      label: Features enabled
+      placeholder: reqwest, hyper
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The input, the policy you used, what you expected and what happened instead. Leave out credentials and private hostnames.
+    validations:
+      required: true
+  - type: input
+    id: rust
+    attributes:
+      label: Rust version
+      description: The output of `rustc --version`, if it matters.

@@ -8,8 +8,20 @@ version may break the API, and each break is called out.
 
 ### Added
 
-- An optional `serde` feature for deserializing `Policy`, `TestDestinations`
-  and `DeniedAddresses` from configuration files.
+- An optional `serde` feature for deserializing `Policy`, `TestDestinations`,
+  `DeniedAddresses` and `AllowedNetworks` from configuration files.
+
+## 0.2.1 (2026-12-16)
+
+### Added
+
+- A `check` example: `cargo run --example check -- <url>...` runs the URL
+  check and the connect-time check on each URL with the strict policy.
+
+### Fixed
+
+- The README's quick start asked for version 0.1, which Cargo resolves to
+  0.1.x rather than 0.2.
 
 ## 0.2.0 (2026-12-09)
 

@@ -35,8 +35,8 @@ implementation can share.
 
 - [ ] A plain `tokio::net::TcpStream` dialer for non-HTTP protocols (SMTP,
       WebSockets, gRPC).
-- [ ] Optional `serde` support for `Policy`, `TestDestinations` and
-      `DeniedAddresses`.
+- [x] Optional `serde` support for `Policy`, `TestDestinations`,
+      `DeniedAddresses` and `AllowedNetworks`.
 
 ## 0.3: assurance
 

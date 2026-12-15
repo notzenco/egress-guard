@@ -1,0 +1,16 @@
+name: Feature request
+description: A new integration, option or address range.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The application and the request it makes on someone else's behalf.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+      description: The API or behaviour you have in mind. For a new address range or special-use name, cite the registry or RFC that assigns it.

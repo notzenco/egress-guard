@@ -124,11 +124,30 @@ impl<'de> Visitor<'de> for PolicyVisitor {
             Ok(())
         }
 
+        // Preserve the parser's input-free reason, while keeping raw format
+        // errors (which may include the original value) out of diagnostics.
+        fn list_field<'de, A: MapAccess<'de>, T: std::str::FromStr<Err = crate::ListError>>(
+            map: &mut A,
+            slot: &mut Option<T>,
+            key: &'static str,
+        ) -> Result<(), A::Error> {
+            if slot.is_some() {
+                return Err(A::Error::duplicate_field(key));
+            }
+            let crate::lists::ListText(text) = map.next_value()?;
+            *slot = Some(
+                text.parse()
+                    .map_err(|reason| A::Error::custom(format_args!("{key}: {reason}")))?,
+            );
+            Ok(())
+        }
+
         let mut http = None;
         let mut ports: Option<Vec<u16>> = None;
         let mut any_port = None;
         let mut tests = None;
         let mut denied = None;
+        let mut allowed = None;
         while let Some(key) = map
             .next_key::<String>()
             .map_err(|_| A::Error::custom("invalid policy key"))?
@@ -137,8 +156,9 @@ impl<'de> Visitor<'de> for PolicyVisitor {
                 "allow_http" => field(&mut map, &mut http, "allow_http")?,
                 "ports" => field(&mut map, &mut ports, "ports")?,
                 "any_port" => field(&mut map, &mut any_port, "any_port")?,
-                "test_destinations" => field(&mut map, &mut tests, "test_destinations")?,
-                "denied_addresses" => field(&mut map, &mut denied, "denied_addresses")?,
+                "test_destinations" => list_field(&mut map, &mut tests, "test_destinations")?,
+                "denied_addresses" => list_field(&mut map, &mut denied, "denied_addresses")?,
+                "allowed_networks" => list_field(&mut map, &mut allowed, "allowed_networks")?,
                 _ => return Err(A::Error::custom("unknown field in policy")),
             }
         }
@@ -159,7 +179,8 @@ impl<'de> Visitor<'de> for PolicyVisitor {
         }
         Ok(policy
             .test_destinations(tests.unwrap_or_default())
-            .denied_addresses(denied.unwrap_or_default()))
+            .denied_addresses(denied.unwrap_or_default())
+            .allow_networks(allowed.unwrap_or_default()))
     }
 }
 

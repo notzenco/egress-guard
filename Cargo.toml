@@ -1,13 +1,13 @@
 [package]
 name = "egress-guard"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 rust-version = "1.70"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/notzenco/egress-guard"
 documentation = "https://docs.rs/egress-guard"
 description = "SSRF protection: decide whether an outbound request may reach a destination, and enforce it at connect time"
-keywords = ["ssrf", "security", "webhook", "reqwest", "hyper"]
+keywords = ["ssrf", "ai-agents", "webhook", "reqwest", "hyper"]
 categories = ["network-programming", "web-programming::http-client"]
 readme = "README.md"
 exclude = ["/research", "/.github"]
@@ -31,8 +31,7 @@ hyper-util = { version = "0.1.10", default-features = false, features = ["client
 http = { version = "1", optional = true }
 tower-service = { version = "0.3", optional = true }
 ureq = { version = "3.6", default-features = false, optional = true }
-# 1.0.230 raises its MSRV to 1.71; keep the core feature on this crate's 1.70.
-serde = { version = ">=1.0.197, <1.0.230", optional = true }
+serde = { version = "1", optional = true }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }
