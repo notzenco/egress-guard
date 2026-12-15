@@ -6,6 +6,11 @@ version may break the API, and each break is called out.
 
 ## Unreleased
 
+### Added
+
+- An optional `dial` feature for opening a plain `tokio::net::TcpStream`
+  to a checked address, with the system resolver or your own.
+
 ## 0.2.2 (2026-12-16)
 
 ### Added

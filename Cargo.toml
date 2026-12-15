@@ -14,11 +14,13 @@ exclude = ["/research", "/.github"]
 
 [features]
 default = []
+## A TCP dialer that checks the host, port and every resolved address.
+dial = ["dep:tokio"]
 ## A reqwest client that checks every URL, redirect and resolved address.
-reqwest = ["dep:reqwest", "dep:tokio"]
+reqwest = ["dep:reqwest", "dep:tokio", "tokio/rt"]
 ## A hyper-util connector that checks every URI and resolved address, and
 ## dials only checked addresses.
-hyper = ["dep:hyper-util", "dep:http", "dep:tower-service", "dep:tokio"]
+hyper = ["dep:hyper-util", "dep:http", "dep:tower-service", "dep:tokio", "tokio/rt"]
 ## A ureq resolver that checks every URI and resolved address.
 ureq = ["dep:ureq"]
 ## Deserialize policies and operator lists from configuration files.
@@ -26,7 +28,7 @@ serde = ["dep:serde"]
 
 [dependencies]
 reqwest = { version = ">=0.12.28, <0.14", default-features = false, optional = true }
-tokio = { version = "1", default-features = false, features = ["net", "rt"], optional = true }
+tokio = { version = "1", default-features = false, features = ["net"], optional = true }
 hyper-util = { version = "0.1.10", default-features = false, features = ["client-legacy", "tokio"], optional = true }
 http = { version = "1", optional = true }
 tower-service = { version = "0.3", optional = true }

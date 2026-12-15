@@ -38,7 +38,9 @@
 //! [`reqwest::Guarded`] does both, including on every redirect; with the
 //! `hyper` feature, [`hyper::GuardedConnector`] does both for every
 //! connection a hyper-util client opens; with the `ureq` feature,
-//! [`ureq::agent`] does both for a ureq agent.
+//! [`ureq::agent`] does both for a ureq agent. For plain TCP, the `dial`
+//! feature gives you [`dial::Dialer`], which checks a host and port and
+//! opens a stream to a checked address.
 //!
 //! # What is refused
 //!
@@ -53,8 +55,7 @@
 //!   `.internal`, `.local`, `.test`, …).
 //! - Ports outside the policy's list, and plain `http` unless allowed.
 //!
-//! The crate does no I/O without the `reqwest` feature and has no
-//! dependencies.
+//! The core crate does no I/O and has no dependencies.
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
@@ -66,6 +67,10 @@ mod ip;
 mod lists;
 mod policy;
 pub mod punycode;
+
+#[cfg(feature = "dial")]
+#[cfg_attr(docsrs, doc(cfg(feature = "dial")))]
+pub mod dial;
 
 #[cfg(feature = "reqwest")]
 #[cfg_attr(docsrs, doc(cfg(feature = "reqwest")))]
