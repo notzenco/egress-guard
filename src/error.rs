@@ -92,6 +92,12 @@ pub enum Error {
     /// The client is configured with a proxy, which would resolve and reach
     /// the destination outside the policy.
     Proxy,
+    /// The resolver failed to look up the name.
+    Resolve,
+    /// Every checked address failed to connect. Holds the kind of the last
+    /// failure, such as [`ConnectionRefused`](std::io::ErrorKind::ConnectionRefused),
+    /// which never names the destination.
+    Connect(std::io::ErrorKind),
 }
 
 impl Error {
@@ -116,6 +122,8 @@ impl Error {
             Error::Target => "target",
             Error::PlainHttp => "plain-http",
             Error::Proxy => "proxy",
+            Error::Resolve => "resolve",
+            Error::Connect(_) => "connect",
         }
     }
 }
@@ -149,6 +157,8 @@ impl fmt::Display for Error {
             Error::Target => f.write_str("the URL's path or query holds a refused character"),
             Error::PlainHttp => f.write_str("the URL must use https"),
             Error::Proxy => f.write_str("a proxy is configured, which would bypass the policy"),
+            Error::Resolve => f.write_str("the name lookup failed"),
+            Error::Connect(kind) => write!(f, "the TCP connection failed: {kind}"),
         }
     }
 }

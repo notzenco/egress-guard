@@ -35,7 +35,7 @@ implementation can share.
 - [x] Allowed networks: private ranges an operator opens, never metadata.
 - [x] Optional `serde` support for `Policy`, `TestDestinations`,
       `DeniedAddresses` and `AllowedNetworks`.
-- [ ] A plain `tokio::net::TcpStream` dialer for non-HTTP protocols (SMTP,
+- [x] A plain `tokio::net::TcpStream` dialer for non-HTTP protocols (SMTP,
       WebSockets, gRPC).
 
 ## 0.3: assurance

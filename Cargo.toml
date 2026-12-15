@@ -14,6 +14,8 @@ exclude = ["/research", "/.github"]
 
 [features]
 default = []
+## A TCP dialer that checks the host, port and every resolved address.
+dial = ["dep:tokio"]
 ## A reqwest client that checks every URL, redirect and resolved address.
 reqwest = ["dep:reqwest", "dep:tokio"]
 ## A hyper-util connector that checks every URI and resolved address, and

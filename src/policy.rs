@@ -274,11 +274,17 @@ impl Policy {
     /// literal's class, a special-use name and a denied literal. Use it on
     /// a URL another parser produced (see [`Host::parse_canonical`]).
     pub fn check_destination(&self, scheme: Scheme, host: &Host, port: u16) -> Result<(), Error> {
+        if scheme == Scheme::Http && !self.http && !self.is_test(host, port) {
+            return Err(Error::PlainHttp);
+        }
+        self.check_host_port(host, port)
+    }
+
+    /// Checks a host and port before any lookup, for protocols without a
+    /// URL scheme. Check every answer with [`Policy::check_connect`] too.
+    pub fn check_host_port(&self, host: &Host, port: u16) -> Result<(), Error> {
         if self.tests.contains(host, port) {
             return Ok(());
-        }
-        if scheme == Scheme::Http && !self.http {
-            return Err(Error::PlainHttp);
         }
         if let Some(ip) = host.ip() {
             if let Some(class) = non_public(ip) {

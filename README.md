@@ -25,6 +25,9 @@ reaches your cloud credentials and `https://internal.example.com`
 - **A hyper-util connector** (`features = ["hyper"]`) that dials only
   addresses it checked, for every connection, and **a ureq resolver**
   (`features = ["ureq"]`) for synchronous clients.
+- **A TCP dialer** (`features = ["dial"]`) for SMTP, WebSockets and gRPC
+  that checks the host and every resolved address, then dials only an
+  address that passed.
 - **A drop-in reqwest client** (`features = ["reqwest"]`) that checks the
   first URL, every redirect and every resolved address, with proxies and
   the `Referer` header off so neither leaks around the policy.
@@ -112,6 +115,26 @@ ureq reads proxy settings from the environment by default, and a proxy
 resolves names out of the policy's reach. `agent` turns proxies off; with your
 own config (`agent_with_config`), a configured proxy makes requests fail
 instead of bypassing the policy.
+
+## TCP dialer
+
+`features = ["dial"]` gives you a plain `tokio::net::TcpStream` for SMTP,
+WebSockets, gRPC or another protocol. The dialer checks the host and port,
+resolves once, checks every answer and tries the checked addresses in order.
+
+```rust
+use egress_guard::{dial::Dialer, Policy};
+
+let dialer = Dialer::new(Policy::new().ports([587]));
+let stream = dialer.connect("mail.example.com", 587).await?;
+```
+
+`Dialer::with_resolver(policy, resolver)` takes your own `dial::Resolver`.
+The dialer connects directly, without a proxy. If you add TLS, verify the
+certificate against the hostname. An IPv6 literal can be written `::1` or
+`[::1]`. Name lookup runs off the async worker. Wrap `connect` in a timeout
+so a destination that drops packets cannot hold the call until the
+operating system gives up.
 
 ## Without reqwest
 
@@ -237,13 +260,14 @@ most useful contribution there is.
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md): a plain TCP dialer, fuzzing and an opt-in
-NAT64 mode are next.
+See [ROADMAP.md](ROADMAP.md) for the next steps, including fuzzing and
+checks against the IANA registries.
 
 ## Minimum supported Rust version
 
-The core crate supports Rust 1.70. The `reqwest`, `hyper`, `ureq` and `serde`
-features need what those crates need (1.85 for reqwest 0.13). The `reqwest` feature
+The core crate supports Rust 1.70. The `reqwest`, `hyper`, `ureq`, `dial` and `serde`
+features need what those crates need (1.85 for reqwest 0.13), and `dial` needs at
+least 1.75 for `impl Future` in its `Resolver` trait. The `reqwest` feature
 works with reqwest 0.12.28 and later 0.12 releases as well as 0.13. Raising any of them is
 a minor version change.
 
