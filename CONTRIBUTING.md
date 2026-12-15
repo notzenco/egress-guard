@@ -14,7 +14,10 @@ cargo test --all-features
 - A behaviour change starts with a failing test.
 - The core crate has no dependencies and no `unsafe`; keep it that way.
   Integrations (reqwest and others) live behind features.
-- The core crate supports Rust 1.70 (see the `msrv` job in CI).
+- The core crate supports Rust 1.70 (see the `msrv` job in CI). Features
+  may need a newer Rust, as their dependencies do. Don't cap an optional
+  dependency's version to keep a feature building on 1.70: the cap would
+  hold that crate back for everyone who enables the feature.
 - Error messages never repeat their input: a URL may hold credentials.
 
 ## Adding an address range or special-use name
