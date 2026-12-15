@@ -36,7 +36,9 @@ registry), and add a test with an address inside it and one just outside.
    **Unreleased** above it.
 2. After it merges, tag `main` and push the tag:
    `git tag -a v0.x.y -m "egress-guard 0.x.y" && git push origin v0.x.y`.
-3. The `release` workflow tests, publishes to crates.io through trusted
+3. The `release` workflow checks the tag is on `main` and runs the tests.
+4. Approve the waiting deployment to the `release` environment in the
+   workflow run. The workflow then publishes to crates.io through trusted
    publishing (no stored token) and creates the GitHub release from the
    changelog section.
 
