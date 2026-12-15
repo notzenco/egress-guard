@@ -7,6 +7,65 @@ use crate::error::ListError;
 use crate::host::{parse_authority, Host};
 use crate::ip::non_public;
 
+#[cfg(feature = "serde")]
+use serde::{
+    de::{Error as _, SeqAccess, Visitor},
+    Deserialize, Deserializer,
+};
+
+#[cfg(feature = "serde")]
+struct StringOrListVisitor;
+
+#[cfg(feature = "serde")]
+impl<'de> Visitor<'de> for StringOrListVisitor {
+    type Value = String;
+
+    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("a comma-separated string or an array of strings")
+    }
+
+    fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
+    where
+        E: serde::de::Error,
+    {
+        Ok(value.to_owned())
+    }
+
+    fn visit_string<E>(self, value: String) -> Result<Self::Value, E>
+    where
+        E: serde::de::Error,
+    {
+        Ok(value)
+    }
+
+    fn visit_seq<A>(self, mut sequence: A) -> Result<Self::Value, A::Error>
+    where
+        A: SeqAccess<'de>,
+    {
+        let mut values = Vec::<String>::new();
+        while let Some(value) = sequence.next_element::<String>()? {
+            if value.contains(',') {
+                return Err(A::Error::custom("expected one entry per array element"));
+            }
+            values.push(value);
+        }
+        Ok(values.join(","))
+    }
+}
+
+#[cfg(feature = "serde")]
+pub(crate) struct ListText(pub(crate) String);
+
+#[cfg(feature = "serde")]
+impl<'de> Deserialize<'de> for ListText {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer
+            .deserialize_any(StringOrListVisitor)
+            .map(Self)
+            .map_err(|_| D::Error::custom("expected a string or an array of single entries"))
+    }
+}
+
 /// Most test destinations.
 pub const MAX_TEST_DESTINATIONS: usize = 16;
 /// Most denied addresses or prefixes.
@@ -107,6 +166,16 @@ impl FromStr for TestDestinations {
     }
 }
 
+#[cfg(feature = "serde")]
+impl<'de> Deserialize<'de> for TestDestinations {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        Self::parse(&ListText::deserialize(deserializer)?.0).map_err(D::Error::custom)
+    }
+}
+
 /// Public addresses to refuse anyway: typically the server's own public
 /// addresses, which the address policy alone lets through. A user's name
 /// resolving to the server itself would otherwise reach whatever it serves
@@ -162,6 +231,16 @@ impl FromStr for DeniedAddresses {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Self::parse(s)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> Deserialize<'de> for DeniedAddresses {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        Self::parse(&ListText::deserialize(deserializer)?.0).map_err(D::Error::custom)
     }
 }
 
@@ -228,6 +307,16 @@ impl FromStr for AllowedNetworks {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Self::parse(s)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> Deserialize<'de> for AllowedNetworks {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        Self::parse(&ListText::deserialize(deserializer)?.0).map_err(D::Error::custom)
     }
 }
 

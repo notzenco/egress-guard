@@ -9,6 +9,12 @@ use crate::host::{parse_port, Host};
 use crate::ip::non_public;
 use crate::lists::{AllowedNetworks, DeniedAddresses, TestDestinations};
 
+#[cfg(feature = "serde")]
+use serde::{
+    de::{Error as _, MapAccess, Visitor},
+    Deserialize, Deserializer,
+};
+
 /// Longest URL [`Policy::check_url`] accepts, in bytes.
 pub const MAX_URL_LEN: usize = 2048;
 
@@ -76,6 +82,105 @@ pub struct Policy {
 impl Default for Policy {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> Deserialize<'de> for Policy {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        deserializer.deserialize_map(PolicyVisitor)
+    }
+}
+
+#[cfg(feature = "serde")]
+struct PolicyVisitor;
+
+#[cfg(feature = "serde")]
+impl<'de> Visitor<'de> for PolicyVisitor {
+    type Value = Policy;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("an egress policy object")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Policy, A::Error> {
+        // Type errors from the format can include the original input. Only
+        // report the known field name, never a key or value from the file.
+        fn field<'de, A: MapAccess<'de>, T: Deserialize<'de>>(
+            map: &mut A,
+            slot: &mut Option<T>,
+            key: &'static str,
+        ) -> Result<(), A::Error> {
+            if slot.is_some() {
+                return Err(A::Error::duplicate_field(key));
+            }
+            *slot = Some(
+                map.next_value()
+                    .map_err(|_| A::Error::custom(format_args!("invalid value for {key}")))?,
+            );
+            Ok(())
+        }
+
+        // Preserve the parser's input-free reason, while keeping raw format
+        // errors (which may include the original value) out of diagnostics.
+        fn list_field<'de, A: MapAccess<'de>, T: std::str::FromStr<Err = crate::ListError>>(
+            map: &mut A,
+            slot: &mut Option<T>,
+            key: &'static str,
+        ) -> Result<(), A::Error> {
+            if slot.is_some() {
+                return Err(A::Error::duplicate_field(key));
+            }
+            let crate::lists::ListText(text) = map.next_value()?;
+            *slot = Some(
+                text.parse()
+                    .map_err(|reason| A::Error::custom(format_args!("{key}: {reason}")))?,
+            );
+            Ok(())
+        }
+
+        let mut http = None;
+        let mut ports: Option<Vec<u16>> = None;
+        let mut any_port = None;
+        let mut tests = None;
+        let mut denied = None;
+        let mut allowed = None;
+        while let Some(key) = map
+            .next_key::<String>()
+            .map_err(|_| A::Error::custom("invalid policy key"))?
+        {
+            match key.as_str() {
+                "allow_http" => field(&mut map, &mut http, "allow_http")?,
+                "ports" => field(&mut map, &mut ports, "ports")?,
+                "any_port" => field(&mut map, &mut any_port, "any_port")?,
+                "test_destinations" => list_field(&mut map, &mut tests, "test_destinations")?,
+                "denied_addresses" => list_field(&mut map, &mut denied, "denied_addresses")?,
+                "allowed_networks" => list_field(&mut map, &mut allowed, "allowed_networks")?,
+                _ => return Err(A::Error::custom("unknown field in policy")),
+            }
+        }
+
+        let mut policy = Policy::new();
+        if let Some(enabled) = http {
+            policy = policy.allow_http(enabled);
+        }
+        if any_port.unwrap_or(false) {
+            if ports.is_some() {
+                return Err(A::Error::custom(
+                    "ports and any_port are mutually exclusive",
+                ));
+            }
+            policy = policy.any_port();
+        } else if let Some(ports) = ports {
+            policy = policy.ports(ports);
+        }
+        Ok(policy
+            .test_destinations(tests.unwrap_or_default())
+            .denied_addresses(denied.unwrap_or_default())
+            .allow_networks(allowed.unwrap_or_default()))
     }
 }
 

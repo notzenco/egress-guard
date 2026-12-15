@@ -182,6 +182,28 @@ let policy = Policy::new()
   own servers': a user's name pointing at your server would otherwise reach
   what it serves publicly, from its own address.
 
+### Loading a policy with serde
+
+Enable the `serde` feature to load a policy from a self-describing format
+such as JSON or TOML. Unknown and duplicate fields are refused. Setting
+`allow_http` to true adds port 80 to the defaults. An explicit `ports` list
+replaces those defaults, so include 80 if needed. You cannot combine
+`ports` with `any_port: true`.
+
+All three operator lists use their existing parsers. Supply a comma-separated
+string or an array with one entry per element. A comma inside an array
+element is an error.
+
+```json
+{
+  "allow_http": false,
+  "ports": [443, 8443],
+  "test_destinations": ["sink.test:8080", "10.0.0.5:9000"],
+  "denied_addresses": "93.184.216.34,2606:4700::/32",
+  "allowed_networks": []
+}
+```
+
 ## Limitations
 
 Read these before you rely on the crate:
@@ -215,13 +237,13 @@ most useful contribution there is.
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md): serde support, a plain TCP dialer, fuzzing and an
-opt-in NAT64 mode are next.
+See [ROADMAP.md](ROADMAP.md): a plain TCP dialer, fuzzing and an opt-in
+NAT64 mode are next.
 
 ## Minimum supported Rust version
 
-The core crate supports Rust 1.70. The `reqwest`, `hyper` and `ureq` features
-need what those crates need (1.85 for reqwest 0.13). The `reqwest` feature
+The core crate supports Rust 1.70. The `reqwest`, `hyper`, `ureq` and `serde`
+features need what those crates need (1.85 for reqwest 0.13). The `reqwest` feature
 works with reqwest 0.12.28 and later 0.12 releases as well as 0.13. Raising any of them is
 a minor version change.
 

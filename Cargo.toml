@@ -21,6 +21,8 @@ reqwest = ["dep:reqwest", "dep:tokio"]
 hyper = ["dep:hyper-util", "dep:http", "dep:tower-service", "dep:tokio"]
 ## A ureq resolver that checks every URI and resolved address.
 ureq = ["dep:ureq"]
+## Deserialize policies and operator lists from configuration files.
+serde = ["dep:serde"]
 
 [dependencies]
 reqwest = { version = ">=0.12.28, <0.14", default-features = false, optional = true }
@@ -29,12 +31,14 @@ hyper-util = { version = "0.1.10", default-features = false, features = ["client
 http = { version = "1", optional = true }
 tower-service = { version = "0.3", optional = true }
 ureq = { version = "3.6", default-features = false, optional = true }
+serde = { version = "1", optional = true }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }
 hyper-util = { version = "0.1.10", features = ["client-legacy", "http1", "tokio"] }
 http-body-util = "0.1"
 bytes = "1"
+serde_json = "1"
 
 [package.metadata.docs.rs]
 all-features = true

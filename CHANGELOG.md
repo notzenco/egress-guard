@@ -6,6 +6,11 @@ version may break the API, and each break is called out.
 
 ## Unreleased
 
+### Added
+
+- An optional `serde` feature for deserializing `Policy`, `TestDestinations`,
+  `DeniedAddresses` and `AllowedNetworks` from configuration files.
+
 ## 0.2.1 (2026-12-16)
 
 ### Added
