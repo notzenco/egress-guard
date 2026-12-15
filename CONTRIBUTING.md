@@ -31,9 +31,10 @@ registry), and add a test with an address inside it and one just outside.
 
 ## Releasing (maintainers)
 
-1. In a pull request, set the version in `Cargo.toml`, and rename the
-   changelog's **Unreleased** section to `## 0.x.y (date)` with a fresh
-   **Unreleased** above it.
+1. In a pull request, set the version in `Cargo.toml` (and in the README's
+   quick start for a new minor version), and rename the changelog's
+   **Unreleased** section to `## 0.x.y (date)` with a fresh **Unreleased**
+   above it.
 2. After it merges, tag `main` and push the tag:
    `git tag -a v0.x.y -m "egress-guard 0.x.y" && git push origin v0.x.y`.
 3. The `release` workflow checks the tag is on `main` and runs the tests.
