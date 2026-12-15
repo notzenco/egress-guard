@@ -10,11 +10,11 @@ Server-side request forgery (SSRF) protection for Rust: decide whether a
 request made on someone else's behalf may reach the destination they named,
 and enforce it where the connection is made.
 
-Webhooks, link previews, image proxies, feed readers, OAuth and OpenID
-discovery, and AI agents with a fetch tool all send requests to URLs a user
-chose. Without a policy, `https://169.254.169.254/latest/meta-data/` reaches
-your cloud credentials and `https://internal.example.com` (resolving to
-`10.0.0.5`) reaches your internal network.
+AI agents with a fetch tool, webhooks, link previews, image proxies, feed
+readers, and OAuth and OpenID discovery all send requests to URLs someone
+else chose. Without a policy, `https://169.254.169.254/latest/meta-data/`
+reaches your cloud credentials and `https://internal.example.com`
+(resolving to `10.0.0.5`) reaches your internal network.
 
 - **No dependencies, no `unsafe`, no I/O** in the core crate.
 - **Checks at connect time**, not just when a URL is accepted: every address
@@ -33,7 +33,7 @@ your cloud credentials and `https://internal.example.com` (resolving to
 
 ```toml
 [dependencies]
-egress-guard = { version = "0.1", features = ["reqwest"] }
+egress-guard = { version = "0.2", features = ["reqwest"] }
 ```
 
 ```rust
@@ -54,6 +54,26 @@ policy's reason when a redirect or a resolved address was refused.
 
 Using Hickory or another resolver? `Guarded::with_resolver(builder, policy,
 resolver)` enforces the policy on its answers instead of the system's.
+
+### Try it
+
+The `check` example runs both checks with the strict policy: the URL, then
+every address its host resolves to.
+
+```console
+$ cargo run --example check -- https://example.com/ https://169.254.169.254/latest/meta-data/ https://localhost/ https://127.0.0.1.nip.io/
+allowed  https://example.com/
+         resolved to 2606:4700:10::6814:179a, 2606:4700:10::ac42:93f3, 172.66.147.243, 104.20.23.154
+refused  https://169.254.169.254/latest/meta-data/
+         address (the destination address is not public (metadata))
+refused  https://localhost/
+         special-name (the host must be a public DNS name: not a single label or a special-use name)
+refused  https://127.0.0.1.nip.io/
+         address (the destination address is not public (loopback))
+```
+
+The last name is public, but it resolves to `127.0.0.1`, so only the
+connect-time check catches it.
 
 ## With hyper
 
