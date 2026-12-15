@@ -17,7 +17,7 @@ The aim is one small, well-tested policy core with integrations that enforce
 it where the connection is made, and a conformance suite every
 implementation can share.
 
-## 0.1: core and reqwest (this release)
+## 0.1: core and reqwest
 
 - [x] Address classification with reasons, including metadata addresses
       and translated IPv6.
@@ -27,16 +27,16 @@ implementation can share.
       Referer.
 - [x] hyper-util connector that resolves, checks and dials the checked
       address, so even IP-literal URLs cannot bypass it.
-- [x] ureq resolver, for synchronous clients.
-- [x] Allowed networks: private ranges an operator opens, never metadata.
 - [x] Conformance vectors as plain TSV.
 
-## 0.2: more transports
+## 0.2: more transports and configuration
 
-- [ ] A plain `tokio::net::TcpStream` dialer for non-HTTP protocols (SMTP,
-      WebSockets, gRPC).
+- [x] ureq resolver, for synchronous clients.
+- [x] Allowed networks: private ranges an operator opens, never metadata.
 - [x] Optional `serde` support for `Policy`, `TestDestinations`,
       `DeniedAddresses` and `AllowedNetworks`.
+- [ ] A plain `tokio::net::TcpStream` dialer for non-HTTP protocols (SMTP,
+      WebSockets, gRPC).
 
 ## 0.3: assurance
 
