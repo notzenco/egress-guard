@@ -1,0 +1,51 @@
+name: pr flow
+
+# The gates, labels and takeovers that CONTRIBUTING.md describes. The logic
+# is .github/scripts/pr-flow.cjs; the ci workflow tests it.
+#
+# pull_request_target runs with a token that can write labels, comments and
+# statuses, even for a fork. So the script comes from the default branch, and
+# the pull request is read through the API as data: its code is never checked
+# out or run.
+
+on:
+  pull_request_target:
+    types:
+      - opened
+      - edited
+      - reopened
+      - synchronize
+      - ready_for_review
+      - labeled
+      - unlabeled
+      - auto_merge_enabled
+
+permissions:
+  contents: read
+
+# Each run reads the pull request's current state, so a newer event can
+# replace an older run without losing anything.
+concurrency:
+  group: pr-flow-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  flow:
+    name: pr flow
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # turn auto-merge off when a gate fails
+      issues: write # create the labels the flow uses
+      pull-requests: write # label and comment on the pull request
+      statuses: write # the pr-gates status
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        with:
+          script: |
+            const flow = require("./.github/scripts/pr-flow.cjs");
+            await flow.run({ github, context, core });
