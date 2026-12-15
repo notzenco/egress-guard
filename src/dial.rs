@@ -26,7 +26,7 @@
 
 use std::future::Future;
 use std::io;
-use std::net::{IpAddr, Ipv6Addr, SocketAddr};
+use std::net::{IpAddr, SocketAddr};
 
 use tokio::net::{lookup_host, TcpStream};
 
@@ -43,8 +43,7 @@ pub trait Resolver {
 
 /// The system resolver, through [`tokio::net::lookup_host`].
 ///
-/// Lookup of a name runs on Tokio's blocking pool. The `dial` feature
-/// enables the `rt` feature that pool requires.
+/// Lookup of a name runs on Tokio's blocking pool.
 #[derive(Debug, Clone, Copy)]
 pub struct SystemResolver;
 
@@ -104,13 +103,12 @@ impl<R: Resolver> Dialer<R> {
 /// The host a dialer was asked for. [`Host::normalise`] refuses an
 /// unbracketed IPv6 literal, because a URL cannot tell it from a port.
 /// The port here is separate, so that spelling is the address it names.
+/// Bracketing it keeps a single IPv6 parser for URLs and the dialer.
 fn destination_host(text: &str) -> Result<Host, Error> {
     match Host::normalise(text) {
-        Ok(host) => Ok(host),
-        Err(Error::Host(HostError::Ipv6)) if !text.starts_with('[') => text
-            .parse::<Ipv6Addr>()
-            .map(Host::V6)
-            .map_err(|_| Error::Host(HostError::Ipv6)),
-        Err(error) => Err(error),
+        Err(Error::Host(HostError::Ipv6)) if !text.starts_with('[') => {
+            Host::normalise(&format!("[{text}]"))
+        }
+        result => result,
     }
 }

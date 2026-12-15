@@ -266,7 +266,8 @@ checks against the IANA registries.
 ## Minimum supported Rust version
 
 The core crate supports Rust 1.70. The `reqwest`, `hyper`, `ureq`, `dial` and `serde`
-features need what those crates need (1.85 for reqwest 0.13). The `reqwest` feature
+features need what those crates need (1.85 for reqwest 0.13), and `dial` needs at
+least 1.75 for `impl Future` in its `Resolver` trait. The `reqwest` feature
 works with reqwest 0.12.28 and later 0.12 releases as well as 0.13. Raising any of them is
 a minor version change.
 

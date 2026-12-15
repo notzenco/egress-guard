@@ -11,6 +11,10 @@ version may break the API, and each break is called out.
 - An optional `dial` feature for opening a plain `tokio::net::TcpStream`
   to a checked address, with the system resolver or your own. IPv6
   literals can be written with or without brackets.
+- `Policy::check_host_port`, the checks of `check_destination` without a
+  URL scheme, for protocols other than HTTP.
+- `Error::Resolve` and `Error::Connect`, for a failed lookup or TCP
+  connection. Neither names the destination.
 
 ## 0.2.2 (2026-12-16)
 

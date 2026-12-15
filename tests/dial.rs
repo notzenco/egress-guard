@@ -5,7 +5,6 @@ use std::net::{IpAddr, SocketAddr, TcpListener};
 
 use egress_guard::dial::{Dialer, Resolver};
 use egress_guard::{Error, NonPublic, Policy};
-use tokio::net::TcpSocket;
 
 fn listen() -> (TcpListener, SocketAddr) {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
@@ -135,6 +134,20 @@ async fn a_test_destination_connects_only_on_its_listed_port() {
 }
 
 #[tokio::test]
+async fn the_system_resolver_answers_a_listed_name() {
+    let (_listener, addr) = listen();
+    let port = addr.port();
+    let policy =
+        Policy::new().test_destinations(format!("localhost:{port}").parse().expect("tests"));
+    let stream = Dialer::new(policy)
+        .connect("localhost", port)
+        .await
+        .expect("listed");
+    let peer = stream.peer_addr().expect("peer");
+    assert!(peer.ip().is_loopback() && peer.port() == port, "{peer}");
+}
+
+#[tokio::test]
 async fn allowed_networks_reach_a_local_service_but_not_metadata() {
     let (_listener, addr) = listen();
     let policy = Policy::new()
@@ -164,12 +177,9 @@ async fn lookup_errors_do_not_repeat_the_name() {
 
 #[tokio::test]
 async fn connection_errors_do_not_repeat_the_destination() {
-    // Reserve the port without listening on it.
-    let socket = TcpSocket::new_v4().expect("socket");
-    socket
-        .bind("127.0.0.1:0".parse().expect("addr"))
-        .expect("bind");
-    let port = socket.local_addr().expect("addr").port();
+    // A closed port refuses at once. On macOS a port held by a bound socket
+    // that is not listening takes about eight seconds to fail.
+    let port = listen().1.port();
     let policy =
         Policy::new().test_destinations(format!("sink.test:{port}").parse().expect("tests"));
     let dialer = Dialer::with_resolver(policy, FakeDns);
