@@ -6,6 +6,8 @@ version may break the API, and each break is called out.
 
 ## Unreleased
 
+## 0.2.3 (2026-12-16)
+
 ### Added
 
 - An optional `dial` feature for opening a plain `tokio::net::TcpStream`
