@@ -20,6 +20,38 @@ cargo test --all-features
   hold that crate back for everyone who enables the feature.
 - Error messages never repeat their input: a URL may hold credentials.
 
+## How a pull request moves
+
+1. **Open.** Fill in the template's Problem, Change and Verification, and
+   fix one problem per pull request. The title becomes the squashed commit:
+   a lowercase [Conventional Commit](https://www.conventionalcommits.org/)
+   of at most 72 characters, such as `fix(host): refuse octal ipv4 literals`.
+2. **Gates.** The `pr flow` workflow checks every change and reports a
+   `pr-gates` status. A failing gate adds `pr:gate-failed` and one comment
+   that lists what to fix and updates as you push. The gates:
+   - the title is a lowercase Conventional Commit of at most 72 characters;
+   - Problem, Change and Verification are filled in;
+   - a change under `src/` adds a `CHANGELOG.md` entry, unless a maintainer
+     adds `no-changelog`;
+   - a change to `src/ip.rs`, `src/host.rs`, `src/policy.rs`, `src/lists.rs`
+     or `src/punycode.rs` adds vectors under `conformance/`, unless a
+     maintainer adds `no-vectors`;
+   - the pull request is not labelled `do-not-merge`.
+3. **CI.** Formatting, clippy, docs, the tests on Linux, macOS and Windows,
+   and the MSRV check. A maintainer approves the first run of a first-time
+   contributor.
+4. **Review or takeover.** A maintainer reviews. When fixing something is
+   quicker than another round, they add `takeover`. The workflow checks it
+   can push to your branch, swaps the label for `takeover:in-progress` and
+   tells you so. On a fork that needs **Allow edits by maintainers**;
+   without it the label becomes `takeover:blocked`. The maintainer adds
+   commits on top of yours, never rewrites them, and explains each push in
+   a comment, so pull before you push again. They finish with
+   `takeover:ready`, or `takeover:blocked` and the reason.
+5. **Land.** A maintainer turns on auto-merge (squash), which merges once
+   the required checks pass. If a gate fails while it is on, the workflow
+   turns it off and says why.
+
 ## Adding an address range or special-use name
 
 Cite the registry or RFC that assigns it (the
