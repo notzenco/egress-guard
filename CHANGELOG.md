@@ -9,7 +9,8 @@ version may break the API, and each break is called out.
 ### Added
 
 - An optional `dial` feature for opening a plain `tokio::net::TcpStream`
-  to a checked address, with the system resolver or your own.
+  to a checked address, with the system resolver or your own. IPv6
+  literals can be written with or without brackets.
 
 ## 0.2.2 (2026-12-16)
 

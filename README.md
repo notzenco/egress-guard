@@ -25,6 +25,9 @@ reaches your cloud credentials and `https://internal.example.com`
 - **A hyper-util connector** (`features = ["hyper"]`) that dials only
   addresses it checked, for every connection, and **a ureq resolver**
   (`features = ["ureq"]`) for synchronous clients.
+- **A TCP dialer** (`features = ["dial"]`) for SMTP, WebSockets and gRPC
+  that checks the host and every resolved address, then dials only an
+  address that passed.
 - **A drop-in reqwest client** (`features = ["reqwest"]`) that checks the
   first URL, every redirect and every resolved address, with proxies and
   the `Referer` header off so neither leaks around the policy.
@@ -128,7 +131,10 @@ let stream = dialer.connect("mail.example.com", 587).await?;
 
 `Dialer::with_resolver(policy, resolver)` takes your own `dial::Resolver`.
 The dialer connects directly, without a proxy. If you add TLS, verify the
-certificate against the hostname.
+certificate against the hostname. An IPv6 literal can be written `::1` or
+`[::1]`. Name lookup runs off the async worker. Wrap `connect` in a timeout
+so a destination that drops packets cannot hold the call until the
+operating system gives up.
 
 ## Without reqwest
 

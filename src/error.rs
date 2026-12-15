@@ -93,10 +93,8 @@ pub enum Error {
     /// the destination outside the policy.
     Proxy,
     /// The resolver failed to look up the name.
-    #[cfg(feature = "dial")]
     Resolve,
     /// Every checked address failed to connect.
-    #[cfg(feature = "dial")]
     Connect,
 }
 
@@ -122,9 +120,7 @@ impl Error {
             Error::Target => "target",
             Error::PlainHttp => "plain-http",
             Error::Proxy => "proxy",
-            #[cfg(feature = "dial")]
             Error::Resolve => "resolve",
-            #[cfg(feature = "dial")]
             Error::Connect => "connect",
         }
     }
@@ -159,9 +155,7 @@ impl fmt::Display for Error {
             Error::Target => f.write_str("the URL's path or query holds a refused character"),
             Error::PlainHttp => f.write_str("the URL must use https"),
             Error::Proxy => f.write_str("a proxy is configured, which would bypass the policy"),
-            #[cfg(feature = "dial")]
             Error::Resolve => f.write_str("the name lookup failed"),
-            #[cfg(feature = "dial")]
             Error::Connect => f.write_str("the TCP connection failed"),
         }
     }

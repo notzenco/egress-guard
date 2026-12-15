@@ -16,22 +16,35 @@
 //!
 //! The stream is plain TCP. If you wrap it in TLS, verify the certificate
 //! against the original hostname. The dialer does not use proxies.
+//!
+//! An IPv6 literal may be written with or without brackets (`::1` or
+//! `[::1]`). The port is a separate argument, so the two spellings are the
+//! same address. Name lookup runs on Tokio's blocking pool, off the async
+//! worker. Wrap [`Dialer::connect`] in a timeout: addresses are tried one
+//! at a time, and a destination that drops packets otherwise waits for the
+//! operating system's connect timeout.
 
 use std::future::Future;
 use std::io;
-use std::net::{IpAddr, SocketAddr};
+use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 
 use tokio::net::{lookup_host, TcpStream};
 
-use crate::{Error, Host, Policy};
+use crate::{Error, Host, HostError, Policy};
 
 /// A name resolver for [`Dialer::with_resolver`].
 pub trait Resolver {
     /// Resolves a normalised DNS name to all its addresses, in dial order.
+    ///
+    /// Return every address. The dialer refuses the name if any of them is
+    /// not allowed.
     fn resolve(&self, name: &str) -> impl Future<Output = io::Result<Vec<IpAddr>>> + Send;
 }
 
 /// The system resolver, through [`tokio::net::lookup_host`].
+///
+/// Lookup of a name runs on Tokio's blocking pool. The `dial` feature
+/// enables the `rt` feature that pool requires.
 #[derive(Debug, Clone, Copy)]
 pub struct SystemResolver;
 
@@ -61,10 +74,13 @@ impl<R: Resolver> Dialer<R> {
         Self { policy, resolver }
     }
 
-    /// Checks `host` (IPv6 bracketed) and `port`, resolves once and tries
-    /// the checked addresses in order until one connects.
+    /// Checks `host` and `port`, resolves a name once, and tries the checked
+    /// addresses in order until one connects.
+    ///
+    /// An IPv6 literal may be bracketed (`[2001:db8::1]`) or not
+    /// (`2001:db8::1`).
     pub async fn connect(&self, host: &str, port: u16) -> Result<TcpStream, Error> {
-        let host = Host::normalise(host)?;
+        let host = destination_host(host)?;
         self.policy.check_host_port(&host, port)?;
         let addresses = match &host {
             Host::Name(name) => self
@@ -82,5 +98,19 @@ impl<R: Resolver> Dialer<R> {
             }
         }
         Err(Error::Connect)
+    }
+}
+
+/// The host a dialer was asked for. [`Host::normalise`] refuses an
+/// unbracketed IPv6 literal, because a URL cannot tell it from a port.
+/// The port here is separate, so that spelling is the address it names.
+fn destination_host(text: &str) -> Result<Host, Error> {
+    match Host::normalise(text) {
+        Ok(host) => Ok(host),
+        Err(Error::Host(HostError::Ipv6)) if !text.starts_with('[') => text
+            .parse::<Ipv6Addr>()
+            .map(Host::V6)
+            .map_err(|_| Error::Host(HostError::Ipv6)),
+        Err(error) => Err(error),
     }
 }

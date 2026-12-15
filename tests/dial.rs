@@ -78,9 +78,11 @@ async fn refused_hosts_and_ports_never_reach_the_resolver() {
         ("0x7f.0.0.1", 443, "ip-encoding"),
         ("127.1", 443, "ip-encoding"),
         ("[fe80::1%eth0]", 443, "zone-id"),
+        ("fe80::1%eth0", 443, "percent"),
         ("example.com.", 443, "trailing-dot"),
         ("localhost", 443, "special-name"),
         ("example.com", 22, "port-not-allowed"),
+        ("example.com:443", 443, "ipv6"),
         ("93.184.216.34", 443, "denied"),
     ] {
         assert_eq!(
@@ -93,6 +95,28 @@ async fn refused_hosts_and_ports_never_reach_the_resolver() {
         dialer.connect("169.254.169.254", 443).await.unwrap_err(),
         Error::Address(NonPublic::Metadata)
     );
+}
+
+#[tokio::test]
+async fn unbracketed_ipv6_is_classified_and_not_resolved() {
+    let dialer = Dialer::with_resolver(Policy::new(), FakeDns);
+    for (host, class) in [
+        ("::1", NonPublic::Loopback),
+        ("[::1]", NonPublic::Loopback),
+        ("::", NonPublic::Unspecified),
+        ("::7f00:1", NonPublic::Translated),
+        ("::ffff:127.0.0.1", NonPublic::Translated),
+        ("[::ffff:169.254.169.254]", NonPublic::Translated),
+        ("2002:7f00:1::", NonPublic::Translated),
+        ("64:ff9b::a9fe:a9fe", NonPublic::Translated),
+        ("fe80::1", NonPublic::LinkLocal),
+    ] {
+        assert_eq!(
+            dialer.connect(host, 443).await.unwrap_err(),
+            Error::Address(class),
+            "{host}"
+        );
+    }
 }
 
 #[tokio::test]
